@@ -4,17 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bunny Gaming EQ</title>
-<title>Bunny Gaming EQ</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23111214'/><path d='M69 32H46c-11 0-18 7-18 18s7 18 18 18h14c7 0 12-5 12-12v-8H52v8h10c0 3-2 4-5 4H46c-6 0-10-4-10-10s4-10 10-10h19l4-8z' fill='%23f3f4f6'/></svg>">
 <style>
   :root {
-    --bg: #111214;       /* พื้นหลังหลัก (ดำอมเทาเข้มแบบพื้นที่เนื้อหาของ HITSCAN) */
-    --card: #18191c;     /* พื้นหลังการ์ดแต่ละกล่อง */
-    --fg: #f3f4f6;       /* สีตัวอักษรหลัก (ขาวสว่าง) */
-    --muted: #8b8e94;    /* สีตัวอักษรรองและเลขแกนกราฟ */
-    --line: #27292e;     /* สีเส้นขอบการ์ดและเส้นคั่น */
-    --accent: #f3f4f6;   /* สีเน้นหลัก (ขาวสะอาดตาแบบโลโก้และปุ่มของ HITSCAN) */
-    --grid: #222428;     /* สีเส้นตารางในกราฟ */
+    --bg: #111214;
+    --card: #18191c;
+    --fg: #f3f4f6;
+    --muted: #8b8e94;
+    --line: #27292e;
+    --accent: #f3f4f6;
+    --grid: #222428;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -68,7 +67,7 @@
   </header>
 
   <fieldset id="ui" disabled>
-    <div class="card"><svg id="graph" viewBox="0 0 800 220" preserveAspectRatio="none" aria-label="EQ frequency response"></svg></div>
+    <div class="card"><svg id="graph" viewBox="0 0 800 260" preserveAspectRatio="none" aria-label="EQ frequency response"></svg></div>
 
     <div class="card">
       <div id="tabs" class="tabs" role="tablist" aria-label="Preset categories"></div>
@@ -229,7 +228,6 @@ $('save').onclick = async () => {
   } catch (e) { status('Error: ' + e.message); }
 };
 
-// 1. ข้อมูลจุดหลักของ Tanchjim Bunny G (คัดเฉพาะจุดดัดโค้งสำคัญเพื่อให้ Spline ลื่นที่สุด)
 const BUNNY_CURVE = [
   [20, 6.2], [35, 5.8], [60, 4.1], [100, 1.4], [138, -0.8], [168, 1.8],
   [230, 0.2], [350, -2.2], [530, -3.1], [800, -2.0], [1200, 0.8],
@@ -237,7 +235,6 @@ const BUNNY_CURVE = [
   [10800, -9.5], [13700, 1.4], [16200, -3.0], [20000, -13.6], [22000, -14.0]
 ];
 
-// ฟังก์ชันเชื่อมจุดแบบ Catmull-Rom Spline ให้เส้นโค้งเนียนไร้รอยหยัก
 function getProductDb(f) {
   const pts = BUNNY_CURVE;
   if (f <= pts[0][0]) return pts[0][1];
@@ -272,7 +269,6 @@ function drawGraph() {
   const y = db => padT + ((top - db) / (top - bot)) * plotH;
 
   let grid = '';
-  // แกน X (ความถี่)
   const xTicks = [20, 30, 40, 50, 70, 100, 200, 300, 400, 500, 700, 1000, 2000, 3000, 4000, 5000, 7000, 10000, 20000];
   for (const f of xTicks) {
     const px = x(f);
@@ -281,17 +277,14 @@ function drawGraph() {
     grid += `<text x="${px}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--muted)">${label}</text>`;
   }
 
-  // แกน Y (เดซิเบล -20 ถึง +20)
   for (let db = -20; db <= 20; db += 10) {
     const py = y(db);
     const isZero = db === 0;
     grid += `<line x1="${padL}" x2="${padL + plotW}" y1="${py}" y2="${py}" stroke="${isZero ? '#454952' : 'var(--grid)'}" stroke-dasharray="${isZero ? '4,3' : '2,2'}"/>`;
     grid += `<text x="${padL - 6}" y="${py + 3}" text-anchor="end" font-size="10" fill="var(--muted)">${db}</text>`;
   }
-  // เส้นแกนหลักซ้าย-ล่าง
   grid += `<polyline points="${padL},${padT} ${padL},${padT + plotH} ${padL + plotW},${padT + plotH}" fill="none" stroke="#454952" stroke-width="1"/>`;
 
-  // วาดเส้นประ (Product Curve) และเส้นทึบ (Product Curve + EQ)
   let dBase = '', dResult = '';
   for (let i = 0; i <= plotW; i += 2) {
     const f = f0 * Math.pow(f1 / f0, i / plotW);
@@ -307,7 +300,6 @@ function drawGraph() {
   const baseLine = `<path d="${dBase}" fill="none" stroke="#6b6f78" stroke-width="1.5" stroke-dasharray="4,3"/>`;
   const resultLine = `<path d="${dResult}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
 
-  // วาดจุดวงกลมตัวเลข 1-8 เกาะบนเส้นกราฟจริง
   const dots = state.bands.map((b, i) => {
     const cx = x(b.freq);
     const cy = y(clamp(getProductDb(b.freq) + P.responseDb(state.bands, state.preamp, b.freq), [bot, top]));
@@ -323,7 +315,6 @@ function drawGraph() {
   updateUnsaved();
 }
 
-// 2. ระบบใช้เมาส์คลิกลากจุดวงกลม 1-8 บนกราฟเพื่อปรับ Freq และ Gain ได้ทันที
 $('graph').addEventListener('pointerdown', e => {
   const node = e.target.closest('.eq-node');
   if (!node) return;
@@ -341,11 +332,9 @@ $('graph').addEventListener('pointermove', e => {
   const svgX = ((e.clientX - rect.left) / rect.width) * W;
   const svgY = ((e.clientY - rect.top) / rect.height) * H;
 
-  // คำนวณ Frequency จากตำแหน่งเมาส์แนวนอน
   const ratioX = clamp((svgX - padL) / plotW, [0, 1]);
   const newFreq = Math.round(clamp(f0 * Math.pow(f1 / f0, ratioX), P.LIMITS.freq));
 
-  // คำนวณ Gain จากตำแหน่งเมาส์แนวตั้ง (หักลบกราฟพื้นฐานและแบนด์อื่นออก)
   const targetTotalDb = top - ((svgY - padT) / plotH) * (top - bot);
   const baseDb = getProductDb(newFreq);
   const currentGain = state.bands[draggingBand].gain;
@@ -355,7 +344,6 @@ $('graph').addEventListener('pointermove', e => {
   state.bands[draggingBand].freq = newFreq;
   state.bands[draggingBand].gain = newGain;
 
-  // อัปเดตตัวเลขและแถบเลื่อนในตารางด้านล่างให้ขยับตามเรียลไทม์
   const row = $('bands').querySelector(`tr[data-i="${draggingBand}"]`);
   if (row) {
     row.querySelector('[data-k="freq"]').value = newFreq;
